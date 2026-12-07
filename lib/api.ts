@@ -12,7 +12,7 @@ export async function getProducts(limit = 30): Promise<Product[]> {
 export async function getProduct(id: string | number): Promise<Product | null> {
   const response = await fetch(`${API}/products/${id}`);
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error("Unable to load product");
+  if (!response.ok) throw new Error(`Unable to load product (HTTP ${response.status})`);
   return (await response.json()) as Product;
 }
 
@@ -25,23 +25,14 @@ export async function getRelatedProducts(
     const response = await fetch(
       `${API}/products/category/${encodeURIComponent(category)}?limit=${limit + 1}`,
     );
-
     if (!response.ok) {
-      console.warn(
-        `Related products unavailable for category "${category}" (HTTP ${response.status}). Continuing without related products.`,
-      );
+      console.warn(`Related products unavailable for category "${category}" (HTTP ${response.status}).`);
       return [];
     }
-
     const data = (await response.json()) as ProductsResponse;
-    return data.products
-      .filter((product) => product.id !== excludeId)
-      .slice(0, limit);
+    return data.products.filter((product) => product.id !== excludeId).slice(0, limit);
   } catch (error) {
-    console.warn(
-      `Related products request failed for category "${category}". Continuing without related products.`,
-      error,
-    );
+    console.warn(`Related products request failed for category "${category}".`, error);
     return [];
   }
 }
@@ -53,15 +44,8 @@ export async function searchProducts(
 ): Promise<Product[]> {
   const trimmedQuery = query.trim();
   if (trimmedQuery.length < 2) return [];
-
-  const params = new URLSearchParams({
-    q: trimmedQuery,
-    limit: String(limit),
-  });
-  const response = await fetch(`${API}/products/search?${params.toString()}`, {
-    signal,
-  });
-
+  const params = new URLSearchParams({ q: trimmedQuery, limit: String(limit) });
+  const response = await fetch(`${API}/products/search?${params.toString()}`, { signal });
   if (!response.ok) throw new Error("Unable to search products");
   const data = (await response.json()) as ProductsResponse;
   return data.products;

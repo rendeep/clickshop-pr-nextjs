@@ -15,10 +15,11 @@ import type { Product } from "@/types/product";
 type Props = { product: Product; related: Product[] };
 
 export const getStaticPaths: GetStaticPaths = async () => {
-  const products = await getProducts(100);
+  // Avoid requesting every product from DummyJSON during the Vercel build.
+  // Product pages are generated on their first visit and then cached by ISR.
   return {
-    paths: products.map((product) => ({ params: { productId: String(product.id) } })),
-    fallback: true,
+    paths: [],
+    fallback: "blocking",
   };
 };
 
